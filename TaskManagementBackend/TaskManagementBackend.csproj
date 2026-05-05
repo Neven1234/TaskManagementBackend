@@ -1,10 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>TaskManagementBackend</RootNamespace>
+    <UserSecretsId>f8cb1895-b6c8-4b31-9ef0-63d0c08d489a</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

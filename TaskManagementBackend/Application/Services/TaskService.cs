@@ -13,12 +13,14 @@ public class TaskService
 
     private readonly ITaskRepository _tasks;
     private readonly IUserRepository _users;
+    private readonly ICacheService _cache;
     private readonly ITaskQueue _queue;
 
     public TaskService(ITaskRepository tasks, IUserRepository users, ICacheService cache, ITaskQueue queue)
     {
         _tasks = tasks;
         _users = users;
+        _cache = cache;
         _queue = queue;
     }
 
@@ -55,17 +57,31 @@ public class TaskService
 
     public async Task<TaskResponse> GetByIdForUserAsync(Guid id, Guid userId, CancellationToken ct)
     {
-        var key = TaskCachePrefix + id;
-       
+        try
+        {
+            var key = TaskCachePrefix + id;
+            var cached = await _cache.GetAsync<TaskResponse>(key, ct);
+            if (cached is not null)
+            {
+                // Enforce ownership at the application layer even when serving from cache.
+                if (cached.UserId != userId) throw new ForbiddenException("You do not own this task.");
+                return cached;
+            }
 
-        var task = await _tasks.GetByIdAsync(id, ct)
-            ?? throw new NotFoundException("Task not found.");
+            var task = await _tasks.GetByIdAsync(id, ct)
+                ?? throw new NotFoundException("Task not found.");
 
-        if (task.UserId != userId)
-            throw new ForbiddenException("You do not own this task.");
+            if (task.UserId != userId)
+                throw new ForbiddenException("You do not own this task.");
 
-        var dto = Map(task);
-        return dto;
+            var dto = Map(task);
+            await _cache.SetAsync(key, dto, CacheTtl, ct);
+            return dto;
+        }
+        catch(Exception ex)
+        {
+            throw new Exception("");
+        }
     }
 
     public async Task<List<TaskResponse>> GetAllForUserAsync(Guid userId, CancellationToken ct)
@@ -80,18 +96,22 @@ public class TaskService
 
     public async Task<TaskResponse> UpdateStatusAsync(Guid id, Guid userId, UpdateTaskStatusRequest request, CancellationToken ct)
     {
-        
+        try
+        {
             var task = await _tasks.GetByIdForUserAsync(id, userId, ct)
                 ?? throw new NotFoundException("Task not found.");
 
             task.Status = request.Status;
             await _tasks.SaveChangesAsync(ct);
 
-           
+            await _cache.RemoveAsync(TaskCachePrefix + id, CancellationToken.None);
 
             return Map(task);
-        
-       
+        }
+        catch(Exception ex)
+        {
+            throw new NotFoundException("Task not found.");
+        }
     }
 
     private static TaskResponse Map(TaskItem t) => new()

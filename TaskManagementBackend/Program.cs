@@ -31,12 +31,20 @@ builder.Services.Configure<AdminSeedOptions>(builder.Configuration.GetSection(Ad
 builder.Services.AddDbContext<AppDbContext>(opts =>
     opts.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
-// ---- Redis distributed cache ----
-builder.Services.AddStackExchangeRedisCache(options =>
+// ---- Distributed cache: Redis if configured, otherwise in-memory ----
+var redisConnection = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrWhiteSpace(redisConnection))
 {
-    options.Configuration = builder.Configuration.GetConnectionString("Redis");
-    options.InstanceName = "tm:";
-});
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnection;
+        options.InstanceName = "tm:";
+    });
+}
+else
+{
+    builder.Services.AddDistributedMemoryCache();
+}
 
 // ---- Auth (JWT) ----
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
