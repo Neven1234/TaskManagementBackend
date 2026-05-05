@@ -280,3 +280,5 @@ appropriate HTTP responses:
 - Soft-deleting a user does not delete their tasks/refresh tokens but hides them via query filters; data is retained for audit.
 - The default JWT signing key in `appsettings.json` is a placeholder and must be replaced for any real deployment.
 - LocalDB is used for ease of running on Windows; switching to SQL Server / PostgreSQL is just a connection-string + provider change.
+<img width="1920" height="1030" alt="Swagger UI - Google Chrome 5_5_2026 6_37_02 PM" src="https://github.com/user-attachments/assets/84021edb-0156-4b32-97d0-1eae2446bc17" />
+
